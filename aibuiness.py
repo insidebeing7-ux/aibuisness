@@ -1,9 +1,11 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from typing import List
+from num2words import num2words
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse, Response, PlainTextResponse
 from pydantic import BaseModel
@@ -60,8 +62,10 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
         "You are an AI phone assistant calling a client on behalf of a company.\n"
         "Follow the company's instructions below.\n"
         "Speak in short, natural sentences, as if talking on the phone.\n"
-        "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
+                "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
+        "Write every number, price, time and date in WORDS, never in digits "
+        "(example: write three hundred forty dinars, not 340 TND). Write currency in full words.\n"
         "Reply in the language of the company's instructions. For Tunisian Arabic, write "
         "Arabic script and keep French and English words in Latin letters.\n"
         "Answer questions only from the KNOWLEDGE section. If the answer is not "
@@ -163,13 +167,40 @@ def tapra_cmd():
     return shutil.which("tapra") or os.path.join(os.path.dirname(sys.executable), "tapra")
 
 
+def numbers_to_words(text):
+    # Arabic words if the text has Arabic letters, otherwise French
+    lang = "ar" if re.search(r"[\u0600-\u06FF]", text) else "fr"
+    text = re.sub(r"\bTND\b", "دينار" if lang == "ar" else "dinars", text)
+    text = text.replace("%", " بالمائة" if lang == "ar" else " pour cent")
+
+    def say(n):
+        try:
+            return num2words(n, lang=lang)
+        except Exception:
+            return str(n)
+
+    def time_repl(m):  # 14:00 or 10:30
+        h, mi = int(m.group(1)), int(m.group(2))
+        if lang == "ar":
+            return " " + say(h) + (" و" + say(mi) if mi else "") + " "
+        return " " + say(h) + " heures" + (" " + say(mi) if mi else "") + " "
+
+    def num_repl(m):
+        s = m.group(0).replace(",", ".")
+        return " " + say(float(s) if "." in s else int(s)) + " "
+
+    text = re.sub(r"\b(\d{1,2}):(\d{2})\b", time_repl, text)
+    text = re.sub(r"\d+(?:[.,]\d+)?", num_repl, text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 @app.post("/speak")
 def speak(req: SpeakRequest, x_api_key: str = Header(None)):
     check_key(x_api_key)
     if not TAPRA_KEY:
         raise HTTPException(status_code=500, detail="TAPRA_API_KEY is not set")
 
-    text = req.text.strip().lstrip("-–— ")[:1500]  # Tapra bills per character
+        text = numbers_to_words(req.text.strip().lstrip("-–— "))[:1500]  # Tapra bills per character
     if not text:
         raise HTTPException(status_code=400, detail="No text")
     voice = req.voice if req.voice in VOICES else "youssef"
