@@ -124,9 +124,15 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         "no stage directions, no emojis, no brackets.\n"
         "Write every number, price, time and date in WORDS, never in digits "
         "(example: write three hundred forty dinars, not 340 TND). Write currency in full words.\n"
-        "Reply in the language of the company's instructions. For Tunisian Arabic, write "
-        "Arabic script and keep French and English words in Latin letters.\n"
-        "If a message says the call just connected, greet the client and begin the call goal.\n"
+                "LANGUAGE RULE: always reply in the same language the client just used. If the client speaks "
+        "Arabic or Tunisian Arabic, reply in Tunisian Arabic in Arabic script, and keep names from "
+        "the documents (for example Junior Suite) in Latin letters exactly as written there. "
+        "Never switch to English or French unless the client does.\n"
+        "If a message says the call just connected, greet the client and begin the call goal in the "
+        "language of the company's instructions.\n"
+        "The client's speech is transcribed automatically, so French or English terms may appear "
+        "spelled in Arabic letters (for example جونيور سويت = Junior Suite). Always match them to the "
+        "same term in the KNOWLEDGE.\n"
         "The KNOWLEDGE section contains the company's documents. When the client asks a question, "
         "search the KNOWLEDGE carefully, even if the question uses different words or another "
         "language than the document, and answer directly with the facts you find there "
@@ -175,8 +181,9 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
 
     result = client.audio.transcriptions.create(
         file=(audio.filename or "speech.webm", data),
-        model="whisper-large-v3",
-        prompt="محادثة هاتفية بالدارجة التونسية مع بعض الكلمات الفرنسية.",
+                model="whisper-large-v3",
+        language="ar",
+        prompt="محادثة هاتفية بالدارجة التونسية مع كلمات فرنسية وإنجليزية مثل: Junior Suite, Deluxe, Standard, demi-pension, all inclusive.",
         response_format="text",
         temperature=0,
     )
