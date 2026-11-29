@@ -27,16 +27,6 @@ def check_key(x_api_key):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
-class CallRequest(BaseModel):
-    phone: str
-    prompt: str
-    knowledge: str = ""
-
-
-class SpeakRequest(BaseModel):
-    text: str
-    voice: str = "youssef"
-
 class ChatRequest(BaseModel):
     prompt: str
     knowledge: str = ""
@@ -58,7 +48,7 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
     system = (
         "You are an AI phone assistant calling a client on behalf of a company.\n"
         "Follow the company's instructions below.\n"
-                "Speak in short, natural sentences, as if talking on the phone.\n"
+        "Speak in short, natural sentences, as if talking on the phone.\n"
         "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
         "Reply in the language of the company's instructions. For Tunisian Arabic, write "
@@ -83,7 +73,7 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
             stream=True,
             stop=None,
         )
-                for chunk in completion:
+        for chunk in completion:
             if chunk.choices and chunk.choices[0].delta.content:
                 yield chunk.choices[0].delta.content
 
@@ -146,7 +136,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
         temperature=0,
     )
     text = result if isinstance(result, str) else getattr(result, "text", "")
-        return {"text": text.strip()} 
+            return {"text": text.strip()}
 
 
 VOICES = {"youssef", "zeineb", "karim", "sarra", "anis", "rim",
