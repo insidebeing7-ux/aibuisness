@@ -3,7 +3,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from fastapi import FastAPI, Header, HTTPException
+from typing import List                                                  # ← NEW
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File     # ← CHANGED (added UploadFile, File)
 from fastapi.responses import StreamingResponse, Response, PlainTextResponse
 from pydantic import BaseModel
 from groq import Groq
@@ -35,6 +36,16 @@ class CallRequest(BaseModel):
 class SpeakRequest(BaseModel):
     text: str
     voice: str = "youssef"
+
+class ChatRequest(BaseModel):          # ← NEW (start)
+    prompt: str
+    knowledge: str = ""
+    history: List[dict] = []
+    message: str                       # ← NEW (end)
+
+@app.get("/health")
+def health():
+    return PlainTextResponse("ok")
 
 
 @app.get("/health")
@@ -80,7 +91,66 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
             if chunk.choices and chunk.choices[0].delta.content:
                 yield chunk.choices[0].delta.content
 
-    return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")
+     return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")   # end of /generate (unchanged)
+
+
+@app.post("/chat")                                   # ← NEW (start)
+def chat(req: ChatRequest, x_api_key: str = Header(None)):
+    check_key(x_api_key)
+    if client is None:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+
+    system = (
+        "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
+        "Follow the company's instructions below.\n"
+        "This is a conversation: answer ONLY what the client just said, in 1 to 3 short, "
+        "natural spoken sentences. Never give long speeches.\n"
+        "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
+        "no stage directions, no emojis, no brackets.\n"
+        "Reply in the language of the company's instructions. For Tunisian Arabic, write "
+        "Arabic script and keep French and English words in Latin letters.\n"
+        "If a message says the call just connected, greet the client and begin the call goal.\n"
+        "Answer questions only from the KNOWLEDGE section. If the answer is not "
+        "there, say you will arrange a callback from a person. Never invent prices or facts.\n\n"
+        f"COMPANY INSTRUCTIONS:\n{req.prompt}\n\n"
+        f"KNOWLEDGE:\n{req.knowledge or '(no files were provided)'}"
+    )
+
+    history = [m for m in req.history[-12:] if m.get("role") in ("user", "assistant")]
+    messages = [{"role": "system", "content": system}] + history + [
+        {"role": "user", "content": req.message}
+    ]
+
+    completion = client.chat.completions.create(
+        model="openai/gpt-oss-120b",
+        messages=messages,
+        temperature=0.7,
+        max_completion_tokens=1024,
+        reasoning_effort="low",
+    )
+    reply = (completion.choices[0].message.content or "").strip()
+    return {"reply": reply}
+
+
+@app.post("/transcribe")
+async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None)):
+    check_key(x_api_key)
+    if client is None:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+
+    data = await audio.read()
+    if len(data) < 1000:
+        return {"text": ""}
+
+    result = client.audio.transcriptions.create(
+        file=(audio.filename or "speech.webm", data),
+        model="whisper-large-v3",
+        prompt="محادثة هاتفية بالدارجة التونسية مع بعض الكلمات الفرنسية.",
+        response_format="text",
+        temperature=0,
+    )
+    text = result if isinstance(result, str) else getattr(result, "text", "")
+    return {"text": text.strip()}  
 
 
 VOICES = {"youssef", "zeineb", "karim", "sarra", "anis", "rim",
