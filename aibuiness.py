@@ -37,15 +37,11 @@ class SpeakRequest(BaseModel):
     text: str
     voice: str = "youssef"
 
-class ChatRequest(BaseModel):          # ← NEW (start)
+class ChatRequest(BaseModel):
     prompt: str
     knowledge: str = ""
     history: List[dict] = []
-    message: str                       # ← NEW (end)
-
-@app.get("/health")
-def health():
-    return PlainTextResponse("ok")
+    message: str
 
 
 @app.get("/health")
@@ -87,11 +83,11 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
             stream=True,
             stop=None,
         )
-        for chunk in completion:
+                for chunk in completion:
             if chunk.choices and chunk.choices[0].delta.content:
                 yield chunk.choices[0].delta.content
 
-     return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")   # end of /generate (unchanged)
+    return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")
 
 
 @app.post("/chat")                                   # ← NEW (start)
@@ -150,7 +146,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
         temperature=0,
     )
     text = result if isinstance(result, str) else getattr(result, "text", "")
-    return {"text": text.strip()}  
+        return {"text": text.strip()} 
 
 
 VOICES = {"youssef", "zeineb", "karim", "sarra", "anis", "rim",
