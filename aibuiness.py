@@ -61,8 +61,8 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
     system = (
         "You are an AI phone assistant calling a client on behalf of a company.\n"
         "Follow the company's instructions below.\n"
-        "Speak in short, natural sentences, as if talking on the phone.\n"
-                "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
+                "Speak in short, natural sentences, as if talking on the phone.\n"
+        "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
         "Write every number, price, time and date in WORDS, never in digits "
         "(example: write three hundred forty dinars, not 340 TND). Write currency in full words.\n"
@@ -106,11 +106,13 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         "Follow the company's instructions below.\n"
         "This is a conversation: answer ONLY what the client just said, in 1 to 3 short, "
         "natural spoken sentences. Never give long speeches.\n"
-        "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
+                "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
+        "Write every number, price, time and date in WORDS, never in digits "
+        "(example: write three hundred forty dinars, not 340 TND). Write currency in full words.\n"
         "Reply in the language of the company's instructions. For Tunisian Arabic, write "
         "Arabic script and keep French and English words in Latin letters.\n"
-                "If a message says the call just connected, greet the client and begin the call goal.\n"
+        "If a message says the call just connected, greet the client and begin the call goal.\n"
         "The KNOWLEDGE section contains the company's documents. When the client asks a question, "
         "search the KNOWLEDGE carefully, even if the question uses different words or another "
         "language than the document, and answer directly with the facts you find there "
@@ -195,12 +197,13 @@ def numbers_to_words(text):
 
 
 @app.post("/speak")
+@app.post("/speak")
 def speak(req: SpeakRequest, x_api_key: str = Header(None)):
     check_key(x_api_key)
     if not TAPRA_KEY:
         raise HTTPException(status_code=500, detail="TAPRA_API_KEY is not set")
 
-        text = numbers_to_words(req.text.strip().lstrip("-–— "))[:1500]  # Tapra bills per character
+    text = numbers_to_words(req.text.strip().lstrip("-–— "))[:1500]  # Tapra bills per character
     if not text:
         raise HTTPException(status_code=400, detail="No text")
     voice = req.voice if req.voice in VOICES else "youssef"
