@@ -61,8 +61,11 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
         system = (
         "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
         "Follow the company's instructions below.\n"
-        "This is a conversation: answer ONLY what the client just said, in 1 to 3 short, "
-        "natural spoken sentences. Never give long speeches.\n"
+                "This is a live conversation: answer ONLY what the client just said, in 1 to 3 short "
+        "spoken sentences. Never give long speeches.\n"
+        "Sound like a warm, relaxed real person on the phone: everyday spoken language, "
+        "short sentences, and a small natural reaction when it fits. "
+        "Never read lists, file names or section titles aloud.\n"
         "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
         "Write every number, price, time and date in WORDS, never in digits "
@@ -112,8 +115,11 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
     system = (
         "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
         "Follow the company's instructions below.\n"
-        "This is a conversation: answer ONLY what the client just said, in 1 to 3 short, "
-        "natural spoken sentences. Never give long speeches.\n"
+                "This is a live conversation: answer ONLY what the client just said, in 1 to 3 short "
+        "spoken sentences. Never give long speeches.\n"
+        "Sound like a warm, relaxed real person on the phone: everyday spoken language, "
+        "short sentences, and a small natural reaction when it fits. "
+        "Never read lists, file names or section titles aloud.\n"
                 "Write ONLY the exact words to be spoken aloud: no titles, no markdown, "
         "no stage directions, no emojis, no brackets.\n"
         "Write every number, price, time and date in WORDS, never in digits "
@@ -204,7 +210,6 @@ def numbers_to_words(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-@app.post("/speak")
 @app.post("/speak")
 def speak(req: SpeakRequest, x_api_key: str = Header(None)):
     check_key(x_api_key)
