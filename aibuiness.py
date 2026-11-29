@@ -55,10 +55,10 @@ def health():
 @app.post("/generate")
 def generate(req: CallRequest, x_api_key: str = Header(None)):
     check_key(x_api_key)
-    if client is None:
-        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+        if client is None:
+          raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
 
-        system = (
+    system = (
         "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
         "Follow the company's instructions below.\n"
                 "This is a live conversation: answer ONLY what the client just said, in 1 to 3 short "
@@ -133,11 +133,11 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         "(prices, hours, rules).\n"
         "Only if the answer is truly absent from the KNOWLEDGE, say you will arrange a callback "
         "from a person. Never invent prices or facts.\n\n"
-        f"COMPANY INSTRUCTIONS:\n{req.prompt}\n\n"
+                f"COMPANY INSTRUCTIONS:\n{req.prompt}\n\n"
         f"KNOWLEDGE:\n{req.knowledge or '(no files were provided)'}"
     )
 
-        history = [m for m in req.history[-12:] if m.get("role") in ("user", "assistant")]
+    history = [m for m in req.history[-12:] if m.get("role") in ("user", "assistant")]
 
     user_msg = req.message
     if not user_msg.startswith("["):  # not the "call just connected" message
@@ -175,7 +175,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
 
     result = client.audio.transcriptions.create(
         file=(audio.filename or "speech.webm", data),
-                        model="whisper-large-v3",
+        model="whisper-large-v3",
         prompt="محادثة هاتفية بالدارجة التونسية مع بعض الكلمات الفرنسية.",
         response_format="text",
         temperature=0,
