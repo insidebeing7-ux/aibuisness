@@ -137,17 +137,27 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         f"KNOWLEDGE:\n{req.knowledge or '(no files were provided)'}"
     )
 
-    history = [m for m in req.history[-12:] if m.get("role") in ("user", "assistant")]
+        history = [m for m in req.history[-12:] if m.get("role") in ("user", "assistant")]
+
+    user_msg = req.message
+    if not user_msg.startswith("["):  # not the "call just connected" message
+        user_msg = (
+            f"The client just said: \"{req.message}\"\n"
+            "Answer EXACTLY this question, directly, in your first sentence, using the KNOWLEDGE. "
+            "If the question is about a place, room, product or term, explain what it is using the "
+            "document. If you did not understand the client, politely ask them to repeat."
+        )
+
     messages = [{"role": "system", "content": system}] + history + [
-        {"role": "user", "content": req.message}
+        {"role": "user", "content": user_msg}
     ]
 
     completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=messages,
-        temperature=0.7,
+        temperature=0.4,
         max_completion_tokens=1024,
-        reasoning_effort="low",
+        reasoning_effort="medium",
     )
     reply = (completion.choices[0].message.content or "").strip()
     return {"reply": reply}
@@ -165,7 +175,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
 
     result = client.audio.transcriptions.create(
         file=(audio.filename or "speech.webm", data),
-                model="whisper-large-v3-turbo",
+                        model="whisper-large-v3",
         prompt="محادثة هاتفية بالدارجة التونسية مع بعض الكلمات الفرنسية.",
         response_format="text",
         temperature=0,
