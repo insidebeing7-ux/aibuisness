@@ -147,11 +147,13 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
 
     user_msg = req.message
     if not user_msg.startswith("["):  # not the "call just connected" message
-        user_msg = (
+                user_msg = (
             f"The client just said: \"{req.message}\"\n"
             "Answer EXACTLY this question, directly, in your first sentence, using the KNOWLEDGE. "
-            "If the question is about a place, room, product or term, explain what it is using the "
-            "document. If you did not understand the client, politely ask them to repeat."
+            "If the question is about a place, room, product or term, find it in the KNOWLEDGE and "
+            "explain what it is (size, features, price if available). "
+            "Reply in the SAME language as the client's words above, not in English. "
+            "If you did not understand the client, politely ask them to repeat."
         )
 
     messages = [{"role": "system", "content": system}] + history + [
