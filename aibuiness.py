@@ -3,8 +3,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import List                                                  # ← NEW
-from fastapi import FastAPI, Header, HTTPException, UploadFile, File     # ← CHANGED (added UploadFile, File)
+from typing import List
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse, Response, PlainTextResponse
 from pydantic import BaseModel
 from groq import Groq
@@ -25,6 +25,17 @@ def check_key(x_api_key):
     # Only your Node server may call this service
     if not SECRET or x_api_key != SECRET:
         raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+class CallRequest(BaseModel):
+    phone: str
+    prompt: str
+    knowledge: str = ""
+
+
+class SpeakRequest(BaseModel):
+    text: str
+    voice: str = "youssef"
 
 
 class ChatRequest(BaseModel):
@@ -136,7 +147,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
         temperature=0,
     )
     text = result if isinstance(result, str) else getattr(result, "text", "")
-            return {"text": text.strip()}
+    return {"text": text.strip()}
 
 
 VOICES = {"youssef", "zeineb", "karim", "sarra", "anis", "rim",
