@@ -2,4 +2,5 @@ fastapi
 uvicorn
 groq
 tapra
-python-multipart      # ← NEW
+python-multipart
+num2words
