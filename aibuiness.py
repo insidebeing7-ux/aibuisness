@@ -165,7 +165,7 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
 
     result = client.audio.transcriptions.create(
         file=(audio.filename or "speech.webm", data),
-        model="whisper-large-v3",
+                model="whisper-large-v3-turbo",
         prompt="محادثة هاتفية بالدارجة التونسية مع بعض الكلمات الفرنسية.",
         response_format="text",
         temperature=0,
