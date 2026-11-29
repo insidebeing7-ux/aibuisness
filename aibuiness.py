@@ -55,8 +55,8 @@ def health():
 @app.post("/generate")
 def generate(req: CallRequest, x_api_key: str = Header(None)):
     check_key(x_api_key)
-        if client is None:
-          raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+    if client is None:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
 
     system = (
         "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
