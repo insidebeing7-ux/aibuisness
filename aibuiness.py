@@ -167,6 +167,56 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         max_completion_tokens=1024,
         reasoning_effort="medium",
     )
+        reply = (completion.choices[0].message.content or "").strip()
+    return {"reply": reply}
+
+
+class ErpChatRequest(BaseModel):
+    company: str = ""
+    data: str
+    history: List[dict] = []
+    message: str
+
+
+@app.post("/erp-chat")
+def erp_chat(req: ErpChatRequest, x_api_key: str = Header(None)):
+    check_key(x_api_key)
+    if client is None:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+
+    system = (
+        f"You are the business assistant inside the ERP of the company \"{req.company}\".\n"
+        "You answer the owner's questions using ONLY the ERP DATA below.\n"
+        "Rules:\n"
+        "- Reply in the same language the user writes in (English, French, Arabic or Tunisian Arabic).\n"
+        "- Be concise and direct. Plain text only: no markdown, no tables, no asterisks. "
+        "Use short lines starting with a dash for lists.\n"
+        "- Write numbers as digits with the currency code from the data.\n"
+        "- The 'summary' section holds totals that are already calculated. Use those "
+        "instead of adding numbers yourself. When you must calculate, do it carefully.\n"
+        "- Never invent customers, products, prices or dates. If the answer is not in the data, "
+        "say so and say which information is missing.\n"
+        "- You can only read data. You cannot create, edit or delete anything: if asked, "
+        "explain which ERP page the user should use.\n"
+        "- You may give short, practical advice (reorder stock, chase unpaid invoices) "
+        "when it follows from the data.\n\n"
+        f"ERP DATA (JSON):\n{req.data[:200000]}"
+    )
+
+    history = [
+        {"role": m["role"], "content": str(m.get("content", ""))[:2000]}
+        for m in req.history[-12:]
+        if m.get("role") in ("user", "assistant")
+    ]
+
+    completion = client.chat.completions.create(
+        model="openai/gpt-oss-120b",
+        messages=[{"role": "system", "content": system}] + history
+                 + [{"role": "user", "content": req.message[:1000]}],
+        temperature=0.2,
+        max_completion_tokens=1024,
+        reasoning_effort="medium",
+    )
     reply = (completion.choices[0].message.content or "").strip()
     return {"reply": reply}
 
