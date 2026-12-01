@@ -156,11 +156,11 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
             "If you did not understand the client, politely ask them to repeat."
         )
 
-    messages = [{"role": "system", "content": system}] + history + [
+        messages = [{"role": "system", "content": system}] + history + [
         {"role": "user", "content": user_msg}
     ]
 
-        completion = client.chat.completions.create(
+    completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=messages,
         temperature=0.4,
