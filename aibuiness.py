@@ -147,7 +147,7 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
 
     user_msg = req.message
     if not user_msg.startswith("["):  # not the "call just connected" message
-                user_msg = (
+        user_msg = (
             f"The client just said: \"{req.message}\"\n"
             "Answer EXACTLY this question, directly, in your first sentence, using the KNOWLEDGE. "
             "If the question is about a place, room, product or term, find it in the KNOWLEDGE and "
@@ -160,14 +160,14 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
         {"role": "user", "content": user_msg}
     ]
 
-    completion = client.chat.completions.create(
+        completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=messages,
         temperature=0.4,
         max_completion_tokens=1024,
         reasoning_effort="medium",
     )
-        reply = (completion.choices[0].message.content or "").strip()
+    reply = (completion.choices[0].message.content or "").strip()
     return {"reply": reply}
 
 
