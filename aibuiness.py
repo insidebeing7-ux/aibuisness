@@ -156,7 +156,7 @@ def chat(req: ChatRequest, x_api_key: str = Header(None)):
             "If you did not understand the client, politely ask them to repeat."
         )
 
-        messages = [{"role": "system", "content": system}] + history + [
+    messages = [{"role": "system", "content": system}] + history + [
         {"role": "user", "content": user_msg}
     ]
 
