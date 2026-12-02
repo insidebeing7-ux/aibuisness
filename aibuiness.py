@@ -295,13 +295,15 @@ def parse_agent(raw):
                 obj = json.loads(text[a:b + 1])
             except Exception:
                 obj = None
-    if not isinstance(obj, dict):
+        if not isinstance(obj, dict):
         if text.lstrip().startswith("{"):
-            return {"reply": "Sorry, I could not prepare that. Please try again.", "actions": []}
-        return {"reply": text, "actions": []}
+            return {"reply": "Sorry, I could not prepare that. Please try again.", "actions": [], "sheets": []}   # CHANGED
+        return {"reply": text, "actions": [], "sheets": []}                                                     # CHANGED
     actions = obj.get("actions")
     actions = [x for x in actions if isinstance(x, dict)] if isinstance(actions, list) else []
-    return {"reply": str(obj.get("reply", "")), "actions": actions[:40]}
+    sheets = obj.get("sheets")                                                                                   # NEW
+    sheets = [x for x in sheets if isinstance(x, dict)] if isinstance(sheets, list) else []                    # NEW
+    return {"reply": str(obj.get("reply", "")), "actions": actions[:40], "sheets": sheets[:30]}                # CHANGED
 
 
 @app.post("/erp-agent")
@@ -421,7 +423,10 @@ def speak(req: SpeakRequest, x_api_key: str = Header(None)):
         if p.returncode != 0 or not os.path.exists(out):
             print("Tapra error:", p.stdout, p.stderr)
             raise HTTPException(status_code=502, detail="Tapra failed")
-        with open(out, "rb") as f:
+                with open(out, "rb") as f:
             data = f.read()
 
     return Response(content=data, media_type="audio/wav")
+
+
+# NEW: paste IMPORT_RULES, class ImportRequest and the /erp-import route from my previous message here
