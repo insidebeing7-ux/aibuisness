@@ -247,8 +247,10 @@ BUSINESS DESIGN
 
 ACTIONS (the "op" field selects the action)
 1. create_page: {"op":"create_page","title":"Appointments","name_label":"Patient","columns":[{"label":"Doctor","type":"text"},{"label":"Fee","type":"number"},{"label":"Visit date","type":"date"},{"label":"Status","type":"select","options":["Booked","Done","Cancelled"]},{"label":"Paid","type":"checkbox"}],"rows":[ optional first rows ]}
-   A page is a table. It always has a first required text column (name_label) plus your columns. Column type is text, number, date, select (a dropdown: always give "options") or checkbox (value Yes or No). Design the columns to fit the business (usually 3 to 8 columns). Each row in "rows" is {"<column label>": value} and must contain the name_label column. For select columns use one of the options.
-...
+      A page is a table. It always has a first required text column (name_label) plus your columns. Column type is text, number, date, select (a dropdown: always give "options") or checkbox (value Yes or No). Design the columns to fit the business (usually 3 to 8 columns). Each row in "rows" is {"<column label>": value} and must contain the name_label column. For select columns use one of the options.
+2. rename_page: {"op":"rename_page","page":"Deliveries","title":"Shipments"}
+3. delete_page: {"op":"delete_page","page":"Deliveries"}  (only pages of kind "custom"; for built-in pages use hide_page)
+4. hide_page / show_page: {"op":"hide_page","page":"Employees"}
 5. add_column: {"op":"add_column","page":"Customers","label":"Birthday","type":"date"}  (works on every page; for select add "options":[...])
 6. rename_column: {"op":"rename_column","page":"Customers","column":"Phone","label":"Mobile"}
 7. delete_column: {"op":"delete_column","page":"Customers","column":"Birthday"}  (only columns marked custom)
@@ -338,6 +340,9 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
 
     raw = (completion.choices[0].message.content or "").strip()
     return parse_agent(raw)
+
+
+@app.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None)):
     check_key(x_api_key)
     if client is None:
