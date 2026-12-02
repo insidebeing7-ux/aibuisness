@@ -286,7 +286,7 @@ def parse_agent(raw):
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
     obj = None
-        try:
+    try:
         obj = json.loads(text)
     except Exception:
         obj = None
@@ -304,7 +304,7 @@ def parse_agent(raw):
     actions = [x for x in actions if isinstance(x, dict)] if isinstance(actions, list) else []
     sheets = obj.get("sheets")
     sheets = [x for x in sheets if isinstance(x, dict)] if isinstance(sheets, list) else []
-    return {"reply": str(obj.get("reply", "")), "actions": actions[:40], "sheets": sheets[:30]}            # CHANGED
+    return {"reply": str(obj.get("reply", "")), "actions": actions[:40], "sheets": sheets[:30]}
 
 
 @app.post("/erp-agent")
