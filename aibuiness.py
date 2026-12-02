@@ -424,7 +424,7 @@ def speak(req: SpeakRequest, x_api_key: str = Header(None)):
         if p.returncode != 0 or not os.path.exists(out):
             print("Tapra error:", p.stdout, p.stderr)
             raise HTTPException(status_code=502, detail="Tapra failed")
-                with open(out, "rb") as f:
+        with open(out, "rb") as f:
             data = f.read()
 
     return Response(content=data, media_type="audio/wav")
