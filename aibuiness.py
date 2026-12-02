@@ -286,24 +286,25 @@ def parse_agent(raw):
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
     obj = None
-    try:
+        try:
         obj = json.loads(text)
     except Exception:
+        obj = None
         a, b = text.find("{"), text.rfind("}")
         if a != -1 and b > a:
             try:
                 obj = json.loads(text[a:b + 1])
             except Exception:
                 obj = None
-        if not isinstance(obj, dict):
+    if not isinstance(obj, dict):
         if text.lstrip().startswith("{"):
-            return {"reply": "Sorry, I could not prepare that. Please try again.", "actions": [], "sheets": []}   # CHANGED
-        return {"reply": text, "actions": [], "sheets": []}                                                     # CHANGED
+            return {"reply": "Sorry, I could not prepare that. Please try again.", "actions": [], "sheets": []}
+        return {"reply": text, "actions": [], "sheets": []}
     actions = obj.get("actions")
     actions = [x for x in actions if isinstance(x, dict)] if isinstance(actions, list) else []
-    sheets = obj.get("sheets")                                                                                   # NEW
-    sheets = [x for x in sheets if isinstance(x, dict)] if isinstance(sheets, list) else []                    # NEW
-    return {"reply": str(obj.get("reply", "")), "actions": actions[:40], "sheets": sheets[:30]}                # CHANGED
+    sheets = obj.get("sheets")
+    sheets = [x for x in sheets if isinstance(x, dict)] if isinstance(sheets, list) else []
+    return {"reply": str(obj.get("reply", "")), "actions": actions[:40], "sheets": sheets[:30]}            # CHANGED
 
 
 @app.post("/erp-agent")
@@ -429,4 +430,65 @@ def speak(req: SpeakRequest, x_api_key: str = Header(None)):
     return Response(content=data, media_type="audio/wav")
 
 
-# NEW: paste IMPORT_RULES, class ImportRequest and the /erp-import route from my previous message here
+IMPORT_RULES = """You are the AI import agent inside a small-business ERP. You turn uploaded files or pasted text into import instructions for the ERP's pages.
+
+Return ONE JSON object and nothing else:
+{"reply": "<short plain-text message for the user describing what you found and propose>", "sheets": [ ...zero or more sheet mappings... ], "actions": [ ...zero or more non-destructive actions, same schema as the ERP agent (create_page, add_column, add_rows, navigate only)... ]}
+
+RULES
+- reply: same language as the user's note/filename when guessable, else English. Plain text, no markdown. Describe what you detected and what you propose to do, as if asking the user to confirm.
+- Each entry in "sheets" maps ONE table/sheet from TABLES to ONE ERP page:
+  {"sheet":"<exact sheet name from TABLES>","target":"<existing page name>" OR "create":{"title":"...","name_label":"...","columns":[{"label":"...","type":"text|number|date|select|checkbox","options":[...]}]},
+   "add_columns":[ optional extra columns to add to the target first ],
+   "map":{ "<source header>":"<target column label>", ... }}
+  For invoice-style pages (Sales/Purchases) map headers to the special labels: customer/supplier name -> "Customer" or "Supplier", date -> "date", paid/status -> "status", product name -> "product", quantity -> "qty", unit price -> "price", and optionally "invoice_no".
+- Never invent data. Only map headers that are actually present in TABLES[].headers.
+- Prefer mapping to an EXISTING page (from PAGES) over creating a new one; only use "create" when nothing fits.
+- Use "actions" only for non-destructive setup the sheets need (e.g. add_column on an existing page) — never add_rows, update_rows or delete_rows here; row import is handled separately by the client from your "sheets" mapping once the user confirms.
+- If TEXT (free text, not a table) is given instead of/with TABLES, you may add add_rows/create_page actions describing what you read from it, but keep it conservative and only for data clearly present in the text.
+- Max 30 sheets, max 40 actions.
+"""
+
+
+class ImportRequest(BaseModel):
+    company: str = ""
+    pages: str = "[]"
+    tables: str = "[]"
+    text: str = ""
+    filename: str = ""
+    part: str = "1/1"
+    message: str = ""
+
+
+@app.post("/erp-import")
+def erp_import(req: ImportRequest, x_api_key: str = Header(None)):
+    check_key(x_api_key)
+    if client is None:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
+
+    system = (
+        IMPORT_RULES
+        + f"\nCOMPANY: {req.company}\n"
+        + f"FILE: {req.filename} (part {req.part})\n"
+        + f"USER NOTE: {req.message or '(none)'}\n\n"
+        + f"PAGES (existing ERP pages):\n{req.pages[:60000]}\n\n"
+        + f"TABLES (detected sheets, with sample rows):\n{req.tables[:60000]}\n\n"
+        + f"TEXT (free text to read, if any):\n{req.text[:20000]}"
+    )
+
+    kwargs = dict(
+        model="openai/gpt-oss-120b",
+        messages=[{"role": "system", "content": system},
+                  {"role": "user", "content": "Propose the import mapping now."}],
+        temperature=0.2,
+        max_completion_tokens=6000,
+        reasoning_effort="medium",
+    )
+    try:
+        completion = client.chat.completions.create(response_format={"type": "json_object"}, **kwargs)
+    except Exception as e:
+        print("JSON mode failed, retrying plain:", e)
+        completion = client.chat.completions.create(**kwargs)
+
+    raw = (completion.choices[0].message.content or "").strip()
+    return parse_agent(raw)
