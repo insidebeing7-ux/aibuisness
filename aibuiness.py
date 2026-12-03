@@ -242,16 +242,15 @@ BUSINESS DESIGN
 - If a similar custom page already exists in PAGES, add columns or rows to it instead of creating a new one.
 - Choose a meaningful name_label (Patient, Vehicle plate, Order ref...). Use select for fixed choices (status, category, payment method), date for deadlines, number for money and quantities, checkbox for yes/no, text for the rest.
 - For a broad request such as "set up my ERP for a bakery", create 2 to 5 pages with 3 to 8 columns each, no sample rows unless asked, and list the pages you created in the reply.
-- Totals and formulas are not stored. Do not create columns that need calculation; answer totals from DATA when asked.
+- Totals and formulas are not stored. Do not create columns that need calculation; answer totals from DATA when asked. If the user wants to see a total of a number column, set "total": true on that column.
+- Give each new page a fitting emoji icon, a colour and a short description, and use the right column types (money for prices, phone, email, url, longtext for notes, percent, time) so the page fits THIS business.
 - Write page and column names in the user's language.
 
 ACTIONS (the "op" field selects the action)
 1. create_page: {"op":"create_page","title":"Appointments","name_label":"Patient","columns":[{"label":"Doctor","type":"text"},{"label":"Fee","type":"number"},{"label":"Visit date","type":"date"},{"label":"Status","type":"select","options":["Booked","Done","Cancelled"]},{"label":"Paid","type":"checkbox"}],"rows":[ optional first rows ]}
-      A page is a table. It always has a first required text column (name_label) plus your columns. Column type is text, number, date, select (a dropdown: always give "options") or checkbox (value Yes or No). Design the columns to fit the business (usually 3 to 8 columns). Each row in "rows" is {"<column label>": value} and must contain the name_label column. For select columns use one of the options.
-2. rename_page: {"op":"rename_page","page":"Deliveries","title":"Shipments"}
-3. delete_page: {"op":"delete_page","page":"Deliveries"}  (only pages of kind "custom"; for built-in pages use hide_page)
-4. hide_page / show_page: {"op":"hide_page","page":"Employees"}
-5. add_column: {"op":"add_column","page":"Customers","label":"Birthday","type":"date"}  (works on every page; for select add "options":[...])
+Column type is one of: text, longtext, number, money, percent, date, time, select (a dropdown: always give "options"), checkbox (value Yes or No), email, phone, url. Every column may also have "required": true, "default": "<value>" and, for numbers, "total": true (shows a total at the bottom of the table). The page itself may have "icon" (one emoji), "color" (Teal, Blue, Purple, Green, Orange, Rose or Slate), "description" (one short line) and "record_name" (what one row is called, for example "patient").2. rename_page: {"op":"rename_page","page":"Deliveries","title":"Shipments"}
+3. delete_page: {"op":"delete_page","page":"Deliveries"}  (works on custom AND built-in pages listed in PAGES. It erases the page and all its records for good, so only do it when the user clearly asks to delete or remove the page; if they only want it out of the way use hide_page. NEVER delete or hide Dashboard, Data table or AI assistant: they are locked and not in PAGES.)4. hide_page / show_page: {"op":"hide_page","page":"Employees"}
+5. add_column: {"op":"add_column","page":"Customers","label":"Birthday","type":"date"}  (works on every page; for select add "options":[...]; optional "required", "default", "total")
 6. rename_column: {"op":"rename_column","page":"Customers","column":"Phone","label":"Mobile"}
 7. delete_column: {"op":"delete_column","page":"Customers","column":"Birthday"}  (only columns marked custom)
 8. add_rows: {"op":"add_rows","page":"Customers","rows":[{"Name":"Ali","City":"Sousse"}]}
@@ -261,6 +260,8 @@ ACTIONS (the "op" field selects the action)
    match is one condition or a list of conditions (all must hold). Condition op is one of equals, contains, not, gt, gte, lt, lte. Use "all": true instead of match to target every row. On invoices only Status, Date and custom columns can be changed.
 10. delete_rows: {"op":"delete_rows","page":"Customers","match":{"column":"Name","op":"equals","value":"Ali"}}  or  {"op":"delete_rows","page":"Customers","all":true}
 11. navigate: {"op":"navigate","page":"Customers"}  (also Dashboard, Data table, Reports & data, AI assistant)
+12. page_settings: {"op":"page_settings","page":"Appointments","icon":"🩺","color":"Blue","description":"All patient visits","record_name":"visit","sort_by":"Visit date","sort_dir":"desc","compact":false}  (every field is optional; works on every page)
+13. column_settings: {"op":"column_settings","page":"Appointments","column":"Fee","required":true,"default":"50","hint":"in dinars","total":true,"hidden":false}  (every field is optional; works on every column)
 
 NOTES
 - The app asks the user to confirm every delete and the user can undo, so do not ask for confirmation yourself unless the request is unclear.
@@ -438,7 +439,7 @@ Return ONE JSON object and nothing else:
 RULES
 - reply: same language as the user's note/filename when guessable, else English. Plain text, no markdown. Describe what you detected and what you propose to do, as if asking the user to confirm.
 - Each entry in "sheets" maps ONE table/sheet from TABLES to ONE ERP page:
-  {"sheet":"<exact sheet name from TABLES>","target":"<existing page name>" OR "create":{"title":"...","name_label":"...","columns":[{"label":"...","type":"text|number|date|select|checkbox","options":[...]}]},
+  {"sheet":"<exact sheet name from TABLES>","target":"<existing page name>" OR "create":{"title":"...","name_label":"...","columns":[{"label":"...","type":"text|longtext|number|money|percent|date|time|select|checkbox|email|phone|url","options":[...]}]},
    "add_columns":[ optional extra columns to add to the target first ],
    "map":{ "<source header>":"<target column label>", ... }}
   For invoice-style pages (Sales/Purchases) map headers to the special labels: customer/supplier name -> "Customer" or "Supplier", date -> "date", paid/status -> "status", product name -> "product", quantity -> "qty", unit price -> "price", and optionally "invoice_no".
