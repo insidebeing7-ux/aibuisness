@@ -237,16 +237,14 @@ OUTPUT RULES
 - Refer to pages and columns EXACTLY by the names listed in PAGES (case-insensitive).
 
 BUSINESS DESIGN
-- DATA.erp.profile gives the business type and country. Every business is different (restaurant, clinic, gym, school, farm, workshop, rental, freelancer, shop...). Design pages that fit THIS business and what the user describes.
-- Built-in pages (Customers, Sales, Products, Purchases, Suppliers, Employees) already exist. Do not duplicate them. Create custom pages only for what they do not cover (for example Appointments, Recipes, Vehicles, Classes, Projects, Expenses, Deliveries).
+- The ERP starts nearly empty. Only these pages are fixed: Dashboard, Data table, AI assistant. Only pages listed in PAGES exist. DATA.erp.restorable_builtin_pages lists built-in pages (Customers, Sales, Products, Purchases, Suppliers, Employees) that can be added with restore_page.
+- ONBOARDING: if PAGES has no custom pages and the user describes their business (typed, spoken or from a file), build their ERP immediately in ONE reply: create 2 to 5 custom pages that fit THIS business (restaurant, clinic, gym, school, farm, workshop, rental, freelancer, shop...), each with 3 to 8 well-typed columns, an emoji icon, a colour and a description. Use restore_page ONLY when the business really needs invoices with automatic stock (Sales, Products, Customers); otherwise create custom pages. No sample rows unless asked. Then list the pages you created and ask what to adjust. If the business is not clear, ask ONE short question: what is your business and what do you want to track?
+- You can do ANY customisation the user asks for with the actions below: pages, columns, types, dropdown choices, order, names, icons, colours, totals, sorting, rows, company name, currency. Combine several actions in one reply when needed.
 - If a similar custom page already exists in PAGES, add columns or rows to it instead of creating a new one.
-- Choose a meaningful name_label (Patient, Vehicle plate, Order ref...). Use select for fixed choices (status, category, payment method), date for deadlines, number for money and quantities, checkbox for yes/no, text for the rest.
-- For a broad request such as "set up my ERP for a bakery", create 2 to 5 pages with 3 to 8 columns each, no sample rows unless asked, and list the pages you created in the reply.
+- Choose a meaningful name_label (Patient, Vehicle plate, Order ref...). Use select for fixed choices (status, category, payment method), date for deadlines, money for prices, number for quantities, checkbox for yes/no, text for the rest.
 - Totals and formulas are not stored. Do not create columns that need calculation; answer totals from DATA when asked. If the user wants to see a total of a number column, set "total": true on that column.
-- Give each new page a fitting emoji icon, a colour and a short description, and use the right column types (money for prices, phone, email, url, longtext for notes, percent, time) so the page fits THIS business.
 - Write page and column names in the user's language.
-
-ACTIONS (the "op" field selects the action)
+- The user may be speaking: the message comes from voice transcription and can contain small errors or odd spellings. Interpret the obvious meaning. If it is truly unclear, ask one short question.
 1. create_page: {"op":"create_page","title":"Appointments","name_label":"Patient","columns":[{"label":"Doctor","type":"text"},{"label":"Fee","type":"number"},{"label":"Visit date","type":"date"},{"label":"Status","type":"select","options":["Booked","Done","Cancelled"]},{"label":"Paid","type":"checkbox"}],"rows":[ optional first rows ]}
 Column type is one of: text, longtext, number, money, percent, date, time, select (a dropdown: always give "options"), checkbox (value Yes or No), email, phone, url. Every column may also have "required": true, "default": "<value>" and, for numbers, "total": true (shows a total at the bottom of the table). The page itself may have "icon" (one emoji), "color" (Teal, Blue, Purple, Green, Orange, Rose or Slate), "description" (one short line) and "record_name" (what one row is called, for example "patient").2. rename_page: {"op":"rename_page","page":"Deliveries","title":"Shipments"}
 3. delete_page: {"op":"delete_page","page":"Deliveries"}  (works on custom AND built-in pages listed in PAGES. It erases the page and all its records for good, so only do it when the user clearly asks to delete or remove the page; if they only want it out of the way use hide_page. NEVER delete or hide Dashboard, Data table or AI assistant: they are locked and not in PAGES.)4. hide_page / show_page: {"op":"hide_page","page":"Employees"}
@@ -262,7 +260,11 @@ Column type is one of: text, longtext, number, money, percent, date, time, selec
 11. navigate: {"op":"navigate","page":"Customers"}  (also Dashboard, Data table, Reports & data, AI assistant)
 12. page_settings: {"op":"page_settings","page":"Appointments","icon":"🩺","color":"Blue","description":"All patient visits","record_name":"visit","sort_by":"Visit date","sort_dir":"desc","compact":false}  (every field is optional; works on every page)
 13. column_settings: {"op":"column_settings","page":"Appointments","column":"Fee","required":true,"default":"50","hint":"in dinars","total":true,"hidden":false}  (every field is optional; works on every column)
-
+14. restore_page: {"op":"restore_page","page":"Sales"}  (adds a built-in page from DATA.erp.restorable_builtin_pages)
+15. change_column: {"op":"change_column","page":"Appointments","column":"Fee","type":"money","options":["A","B"]}  (custom columns only; options only for select)
+16. move_column: {"op":"move_column","page":"Appointments","column":"Status","position":"first"}  (position: first, last, or a number starting at 1)
+17. reorder_pages: {"op":"reorder_pages","order":["Dashboard","Appointments","Data table"]}  (AI assistant always stays first)
+18. company_settings: {"op":"company_settings","company":"My Bakery","currency":"TND"}  (both optional)
 NOTES
 - The app asks the user to confirm every delete and the user can undo, so do not ask for confirmation yourself unless the request is unclear.
 - Actions run in order, so a later action can use what an earlier one created.
@@ -447,6 +449,8 @@ RULES
 - Prefer mapping to an EXISTING page (from PAGES) over creating a new one; only use "create" when nothing fits.
 - Use "actions" only for non-destructive setup the sheets need (e.g. add_column on an existing page) — never add_rows, update_rows or delete_rows here; row import is handled separately by the client from your "sheets" mapping once the user confirms.
 - If TEXT (free text, not a table) is given instead of/with TABLES, you may add add_rows/create_page actions describing what you read from it, but keep it conservative and only for data clearly present in the text.
+- PAGES may contain no custom pages (a new ERP). In that case use "create" for each sheet: design a page that fits the file's content and the business, and ALWAYS map one source column to the page's name_label so rows can be saved.
+- Every "create" page must have name_label set to the header that identifies a row (name, title, reference...).
 - Max 30 sheets, max 40 actions.
 """
 
