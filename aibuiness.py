@@ -267,7 +267,21 @@ Column type is one of: text, longtext, number, money, percent, date, time, selec
 16. move_column: {"op":"move_column","page":"Appointments","column":"Status","position":"first"}  (position: first, last, or a number starting at 1)
 17. reorder_pages: {"op":"reorder_pages","order":["Dashboard","Appointments","Data table"]}  (AI assistant always stays first)
 18. company_settings: {"op":"company_settings","company":"My Bakery","currency":"TND"}  (both optional)
+19. update_invoice: {"op":"update_invoice","page":"Sales","no":"S-0001","status":"Paid","date":"YYYY-MM-DD","customer":"Ali","items":[{"product":"Mouse","qty":2,"price":18}]}  (page and no required, everything else optional; "items" REPLACES all items of that invoice and stock is adjusted; on Purchases use "supplier")
+20. duplicate_page: {"op":"duplicate_page","page":"Appointments"}  (copies the layout, not the rows)
+21. export_csv: {"op":"export_csv","page":"Sales"}
+22. table_view: {"op":"table_view","source":"Sales","search":"Ali","from":"2026-01-01","to":"2026-12-31"}  (opens the Data table with those filters; all fields optional)
+23. create_workspace: {"op":"create_workspace","name":"Second shop"}  (creates a new empty workspace and switches to it; later actions in the same reply run inside it)
+24. switch_workspace: {"op":"switch_workspace","workspace":"Main"}
+25. rename_workspace: {"op":"rename_workspace","workspace":"Main","name":"Bakery"}  (workspace optional = current one)
+26. delete_workspace: {"op":"delete_workspace","workspace":"Second shop"}  (erases it for good; only when the user clearly asks)
+27. erase_all: {"op":"erase_all"}  (erases every page and record of the CURRENT workspace; only when the user clearly asks)
+28. load_sample: {"op":"load_sample"}  (only into an empty ERP, only when the user asks for sample data)
 NOTES
+- Existing workspaces are listed in DATA.erp.workspaces.
+- delete_column on a built-in column hides it. change_column on a built-in column can only rename it.
+- To change an invoice's customer, date, status or items use update_invoice, not update_rows.
+- You can edit, delete or restructure anything in the ERP with these actions. Never refuse a change that these actions can do.
 - The app asks the user to confirm every delete and the user can undo, so do not ask for confirmation yourself unless the request is unclear.
 - Actions run in order, so a later action can use what an earlier one created.
 - Stock updates automatically when invoices are added or deleted.
