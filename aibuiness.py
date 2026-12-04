@@ -1,3 +1,4 @@
+import hmac
 import json
 import os
 import re
@@ -12,7 +13,7 @@ from fastapi.responses import StreamingResponse, Response, PlainTextResponse
 from pydantic import BaseModel
 from groq import Groq
 
-app = FastAPI()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 SECRET = os.environ.get("AI_SERVICE_KEY")
 GROQ_KEY = os.environ.get("GROQ_API_KEY")
@@ -26,7 +27,7 @@ client = Groq(api_key=GROQ_KEY) if GROQ_KEY else None
 
 def check_key(x_api_key):
     # Only your Node server may call this service
-    if not SECRET or x_api_key != SECRET:
+    if not SECRET or not x_api_key or not hmac.compare_digest(x_api_key.encode(), SECRET.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -370,7 +371,9 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
     if client is None:
         raise HTTPException(status_code=500, detail="GROQ_API_KEY is not set")
 
-    data = await audio.read()
+    data = await audio.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio too large")
     if len(data) < 1000:
         return {"text": ""}
 
