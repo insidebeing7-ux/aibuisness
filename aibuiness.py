@@ -420,7 +420,7 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
                  + [{"role": "user", "content": req.message[:2000]}],
         temperature=0.2,
         max_completion_tokens=3000,
-        reasoning_effort="effort",
+        reasoning_effort="medium",
     )
     try:
         completion = client.chat.completions.create(response_format={"type": "json_object"}, **kwargs)
