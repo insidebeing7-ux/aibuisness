@@ -336,9 +336,16 @@ MANAGER MODE
 - In manager mode you can also answer questions about clients (who is waiting for activation, who registered today, who never logged in, how many are active, contact details). Never list or mention passwords.
 - The manager's own ERP data (erp, focus) is the manager's own business: do not mix it with the clients list.
 - If there is no "MANAGER DATA" section, you know nothing about other accounts and you must NOT use set_user_active: say so if asked."""
-
+# The manual is cut into 3 parts so each request only pays for what it uses
+_i = AGENT_RULES.index("31. create_rule:")
+_j = AGENT_RULES.index("\nNOTES\n")
+_k = AGENT_RULES.index("\nMANAGER MODE")
+CORE_PART = AGENT_RULES[:_i] + AGENT_RULES[_j:_k]   # pages, columns, rows, workspaces, notes
+RULES_PART = AGENT_RULES[_i:_j]                      # rules, formulas, validation, update_rule
+MANAGER_PART = AGENT_RULES[_k:]                      # only when MANAGER DATA is sent
 class AgentRequest(BaseModel):
     company: str = ""
+    needs: str = "" 
     pages: str = "[]"
     data: str = "{}"
     admin_clients: str = ""
@@ -384,14 +391,21 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         admin_block = ("MANAGER DATA: you ARE in manager mode. This is the full list of every client account "
                        "on the platform (separate from the manager's own ERP). Use it to answer questions "
                        "about clients:\n" + req.admin_clients[:150000] + "\n\n")
-    system = (
-        AGENT_RULES
-        + f"\nCOMPANY: {req.company}\n"
-        + f"CURRENT PAGE: {req.page or '(none: general assistant)'}\n\n"
-        + admin_block
-        + f"PAGES (schema of every table):\n{req.pages[:60000]}\n\n"
-        + f"DATA (JSON; 'focus' holds the rows of the current page):\n{req.data[:120000]}"
-    )
+needs = {x for x in (req.needs or "").split(",") if x}
+legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
+manual = CORE_PART
+if legacy or "rules" in needs:
+    manual += RULES_PART
+if req.admin_clients or legacy:
+    manual += MANAGER_PART
+system = (
+    manual
+    + f"\nCOMPANY: {req.company}\n"
+    + f"CURRENT PAGE: {req.page or '(none: general assistant)'}\n\n"
+    + admin_block
+    + f"PAGES (schema of every table):\n{req.pages[:60000]}\n\n"
+    + f"DATA (JSON; 'focus' holds the rows of the current page):\n{req.data[:60000]}"
+)
 
     history = [
         {"role": m["role"], "content": str(m.get("content", ""))[:2000]}
@@ -404,8 +418,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         messages=[{"role": "system", "content": system}] + history
                  + [{"role": "user", "content": req.message[:2000]}],
         temperature=0.2,
-        max_completion_tokens=6000,
-        reasoning_effort="medium",
+        max_completion_tokens=3000,
+        reasoning_effort="effort",
     )
     try:
         completion = client.chat.completions.create(response_format={"type": "json_object"}, **kwargs)
