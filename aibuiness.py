@@ -415,7 +415,7 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
     ]
 
     kwargs = dict(
-        model="qwen/qwen3.8-27b",
+        model="openai/gpt-oss-120b",
         messages=[{"role": "system", "content": system}] + history
                  + [{"role": "user", "content": req.message[:2000]}],
         temperature=0.2,
