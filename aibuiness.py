@@ -391,21 +391,22 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         admin_block = ("MANAGER DATA: you ARE in manager mode. This is the full list of every client account "
                        "on the platform (separate from the manager's own ERP). Use it to answer questions "
                        "about clients:\n" + req.admin_clients[:150000] + "\n\n")
-needs = {x for x in (req.needs or "").split(",") if x}
-legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
-manual = CORE_PART
-if legacy or "rules" in needs:
-    manual += RULES_PART
-if req.admin_clients or legacy:
-    manual += MANAGER_PART
-system = (
-    manual
-    + f"\nCOMPANY: {req.company}\n"
-    + f"CURRENT PAGE: {req.page or '(none: general assistant)'}\n\n"
-    + admin_block
-    + f"PAGES (schema of every table):\n{req.pages[:60000]}\n\n"
-    + f"DATA (JSON; 'focus' holds the rows of the current page):\n{req.data[:60000]}"
-)
+
+    needs = {x for x in (req.needs or "").split(",") if x}
+    legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
+    manual = CORE_PART
+    if legacy or "rules" in needs:
+        manual += RULES_PART
+    if req.admin_clients or legacy:
+        manual += MANAGER_PART
+    system = (
+        manual
+        + f"\nCOMPANY: {req.company}\n"
+        + f"CURRENT PAGE: {req.page or '(none: general assistant)'}\n\n"
+        + admin_block
+        + f"PAGES (schema of every table):\n{req.pages[:60000]}\n\n"
+        + f"DATA (JSON; 'focus' holds the rows of the current page):\n{req.data[:60000]}"
+    )
 
     history = [
         {"role": m["role"], "content": str(m.get("content", ""))[:2000]}
