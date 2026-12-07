@@ -309,7 +309,10 @@ VALIDATION RULES (make a field obligatory, or block a record, when it is added o
 EXAMPLE "on my Users page, if the end date has not passed the user is active, otherwise expired": {"op":"change_column","page":"Users","column":"Status","formula":"=IF([End date]>=TODAY(),'Active','Expired')"}  (or add_column if there is no Status column yet).
 32. delete_rule: {"op":"delete_rule","rule":"Late invoices"}
 33. toggle_rule: {"op":"toggle_rule","rule":"Late invoices","enabled":false}  (turn a rule off or on without deleting it)
-Existing rules are listed in DATA.erp.rules. If the user asks what rules exist, answer from there. To change a rule, delete it and create it again. update_rows also accepts formulas starting with "=" in "set" (calculated for each row).
+Existing rules are listed in DATA.erp.rules. If the user asks what rules exist, answer from there. update_rows also accepts formulas starting with "=" in "set" (calculated for each row).
+RULES ARE NEVER DUPLICATED: BEFORE creating any rule, read DATA.erp.rules. If the user's request changes, replaces, refines or restates a rule that already exists (same page and same purpose, even with a different colour, number, date, text or condition), you MUST use update_rule on that rule, never create_rule. If the user says to remove, stop or forget a rule, use delete_rule (or delete_all_rules). The old rule must never stay active next to the new one. When you do create a new rule for something that already has one, reuse the exact existing rule name so it is replaced.
+34. update_rule: {"op":"update_rule","rule":"Late invoices","when":[{"column":"Date","op":"older_than_days","value":60}]}  ("rule" = exact name from DATA.erp.rules. Include ONLY the fields that change: name, when, match, then, trigger, scope, schedule. Everything you leave out stays as it was. "then" and "when" REPLACE the old lists completely, so send the full new list.)
+35. delete_all_rules: {"op":"delete_all_rules"} or {"op":"delete_all_rules","page":"Sales"}  (only when the user clearly asks to remove all rules)
 NOTES
 - Existing workspaces are listed in DATA.erp.workspaces.
 - delete_column on a built-in column hides it. change_column on a built-in column can only rename it.
