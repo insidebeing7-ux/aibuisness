@@ -527,6 +527,7 @@ Return ONE JSON object and nothing else:
 
 RULES
 - reply: same language as the user's note/filename when guessable, else English. Plain text, no markdown. Describe what you detected and what you propose to do, as if asking the user to confirm.
+- Headers, sheet titles and free text may be in Arabic, French or English (or mixed). Understand them regardless of language and map them to the correct target column by meaning, not by exact string match.
 - Each entry in "sheets" maps ONE table/sheet from TABLES to ONE ERP page:
   {"sheet":"<exact sheet name from TABLES>","target":"<existing page name>" OR "create":{"title":"...","name_label":"...","columns":[{"label":"...","type":"text|longtext|number|money|percent|date|time|select|checkbox|email|phone|url","options":[...]}]},
    "add_columns":[ optional extra columns to add to the target first ],
