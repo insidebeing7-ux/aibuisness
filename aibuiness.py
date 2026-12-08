@@ -251,9 +251,9 @@ BUSINESS DESIGN
 - delete_column works on every column of custom pages (even the first one), but a page must keep at least one column. On built-in pages only custom columns can be deleted: use column_settings with "hidden": true for the others.
 1. create_page: {"op":"create_page","title":"Appointments","name_label":"Patient","columns":[{"label":"Doctor","type":"text"},{"label":"Fee","type":"number"},{"label":"Visit date","type":"date"},{"label":"Status","type":"select","options":["Booked","Done","Cancelled"]},{"label":"Paid","type":"checkbox"}],"rows":[ optional first rows ]}
 Column type is one of: text, longtext, number, money, percent, date, time, select (a dropdown: always give "options"), checkbox (value Yes or No), email, phone, url. Every column may also have "required": true, "default": "<value>" and, for numbers, "total": true (shows a total at the bottom of the table). The page itself may have "icon" (one emoji), "color" (Teal, Blue, Purple, Green, Orange, Rose or Slate), "description" (one short line) and "record_name" (what one row is called, for example "patient").2. rename_page: {"op":"rename_page","page":"Deliveries","title":"Shipments"}
-NEVER delete or hide AI assistant: it is locked and not in PAGES.)
-4. hide_page / show_page: {"op":"hide_page","page":"Employees"}
-(works on every page; for select add "options":[...]; optional "required", "default", "total"; optional "formula":"=IF([End date]>=TODAY(),'Active','Expired')" makes it a computed column)
+3. delete_page: {"op":"delete_page","page":"Deliveries"}  (works on custom AND built-in pages listed in PAGES. It erases the page and all its records for good, so only do it when the user clearly asks to delete or remove the page; if they only want it out of the way use hide_page. NEVER delete or hide AI assistant: it is locked and not in PAGES.)
+4. hide_page / show_page: {"op":"hide_page","page":"Employees"}  (hides the page from the menu and keeps its data; show_page brings it back)
+5. add_column: {"op":"add_column","page":"Customers","label":"Birthday","type":"date"}  (works on every page; for select add "options":[...]; optional "required", "default", "total"; optional "formula":"=IF([End date]>=TODAY(),'Active','Expired')" makes it a computed column)
 6. rename_column: {"op":"rename_column","page":"Customers","column":"Phone","label":"Mobile"}
 7. delete_column: {"op":"delete_column","page":"Customers","column":"Birthday"}  (only columns marked custom)
 8. add_rows: {"op":"add_rows","page":"Customers","rows":[{"Name":"Ali","City":"Sousse"}]}
@@ -274,7 +274,6 @@ NEVER delete or hide AI assistant: it is locked and not in PAGES.)
 20. duplicate_page: {"op":"duplicate_page","page":"Appointments"}  (copies the layout, not the rows)
 20b. copy_page: {"op":"copy_page","page":"Appointments","target":"Archive"}  (copies ALL rows from "page" into "target", matching columns by name. If "target" is missing or does not exist yet, a new page with the same layout is created first and the rows go there. Use this whenever the user asks to copy, clone with data, duplicate with records, or move a page's rows into another page — not for invoice pages like Sales/Purchases. This works no matter which page the user currently has open: "page" and "target" are always explicit names, resolved from PAGES, never from what is on screen.)
 21. export_csv: {"op":"export_csv","page":"Sales"}
-(nothing, the line is deleted)
 23. create_workspace: {"op":"create_workspace","name":"Second shop"}  (creates a new empty workspace and switches to it; later actions in the same reply run inside it)
 24. switch_workspace: {"op":"switch_workspace","workspace":"Main"}
 25. rename_workspace: {"op":"rename_workspace","workspace":"Main","name":"Bakery"}  (workspace optional = current one)
@@ -542,6 +541,10 @@ RULES
 - If TEXT (free text, not a table) is given instead of/with TABLES, you may add add_rows/create_page actions describing what you read from it, but keep it conservative and only for data clearly present in the text.
 - PAGES may contain no custom pages (a new ERP). In that case use "create" for each sheet: design a page that fits the file's content and the business, and ALWAYS map one source column to the page's name_label so rows can be saved.
 - Every "create" page must have name_label set to the header that identifies a row (name, title, reference...).
+- One file can contain many small tables. Each one is its own entry in TABLES, named "<sheet or file> · <title>". Tables with the same headers (for example a table continued on the next page) go to the SAME page.
+- A header named "Column N" has no title in the file: map it only if the sample rows make its meaning clear, otherwise leave it out.
+- A column named "Section" holds the heading that was above those rows (for example REVENUE STREAMS). Keep it as a normal text column.
+- TEXT may hold titles and notes found around the tables. Use it only to understand what the tables are; never import it as rows.
 - Max 30 sheets, max 40 actions.
 """
 
