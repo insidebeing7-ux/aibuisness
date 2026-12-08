@@ -546,6 +546,7 @@ RULES
 - A column named "Section" holds the heading that was above those rows (for example REVENUE STREAMS). Keep it as a normal text column.
 - TEXT may hold titles and notes found around the tables. Use it only to understand what the tables are; never import it as rows.
 - Max 30 sheets, max 40 actions.
+- TABLES can hold many tables. Return one entry in "sheets" for EVERY table in TABLES, in the same order. Never stop after the first one.
 """
 
 
