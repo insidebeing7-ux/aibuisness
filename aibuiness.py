@@ -334,8 +334,8 @@ MANAGER MODE
 - You CAN manage accounts with these actions (manager mode only):
   29. set_user_active: {"op":"set_user_active","email":"client@example.com","active":true,"days":30}  (active true = activate, false = deactivate. When activating, "days" = subscription length in days from today, "hours" = subscription length in hours from now, "date":"YYYY-MM-DD" for the end of that day, or "date":"YYYY-MM-DD HH:MM" (24h) for an exact end time; with none of these, the account has no end date. Use the exact email from MANAGER DATA, one action per account. To activate everyone waiting, return one action per pending account.)
   30. set_user_expiry: {"op":"set_user_expiry","email":"client@example.com","days":30}  (renew or change the subscription period of an account; also accepts "hours":6, "date":"YYYY-MM-DD" or "date":"YYYY-MM-DD HH:MM" (24h, exact time); use it for "extend", "renew", "change the period". It also re-activates an expired account.)
-  When the end date passes, the account is deactivated automatically and the user sees "subscription ended". Say briefly which accounts you are changing and for how long. Never deactivate the manager's own account.
-- In manager mode you can also answer questions about clients (who is waiting for activation, who registered today, who never logged in, how many are active, contact details). Never list or mention passwords.
+  36. set_user_trial: {"op":"set_user_trial","email":"client@example.com","limit":100000,"add":20000,"on":true}  (free trial control. Every unpaid account has a daily free trial of tokens: see "trial" in MANAGER DATA ({on, limit, used, left}). "limit" = new DAILY limit, "add" = extra tokens for today only, "on":false = end the trial (the account is locked until activated), "on":true = give a trial again. All fields optional. One action per account.)
+  When the end date passes, the account is deactivated automatically and the user sees "subscription ended".- In manager mode you can also answer questions about clients (who is waiting for activation, who registered today, who never logged in, how many are active, contact details). Never list or mention passwords.
 - The manager's own ERP data (erp, focus) is the manager's own business: do not mix it with the clients list.
 - If there is no "MANAGER DATA" section, you know nothing about other accounts and you must NOT use set_user_active: say so if asked."""
 # The manual is cut into 3 parts so each request only pays for what it uses
@@ -451,7 +451,9 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
     u = completion.usage
     if u: print("agent tokens in/out:", u.prompt_tokens, u.completion_tokens, "effort:", effort, "q-only:", question_only)
     raw = (completion.choices[0].message.content or "").strip()
-    return parse_agent(raw)
+    out = parse_agent(raw)
+    out["tokens"] = u.total_tokens if u else 0
+    return out
 
 
 @app.post("/transcribe")
@@ -613,4 +615,6 @@ def erp_import(req: ImportRequest, x_api_key: str = Header(None)):
         completion = client.chat.completions.create(**kwargs)
 
     raw = (completion.choices[0].message.content or "").strip()
-    return parse_agent(raw)
+    out = parse_agent(raw)
+    out["tokens"] = completion.usage.total_tokens if completion.usage else 0
+    return out
