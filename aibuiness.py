@@ -9,7 +9,7 @@ import tempfile
 from typing import List
 from num2words import num2words
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File
-from fastapi.responses import StreamingResponse, Response, PlainTextResponse
+from fastapi.responses import StreamingResponse, Response, PlainTextResponse, JSONResponse
 from pydantic import BaseModel
 from groq import Groq
 
@@ -43,15 +43,22 @@ class SpeakRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    prompt: str
-    knowledge: str = ""
-    history: List[dict] = []
-    message: str
+    prompt: str = Field("", max_length=5000)
+    knowledge: str = Field("", max_length=200000)
+    history: List[dict] = Field([], max_length=30)
+    message: str = Field(..., max_length=2000)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return PlainTextResponse("ok")
+
+
+@app.exception_handler(Exception)
+async def crash_guard(request, exc):
+    # Groq down, empty answer, bad JSON: answer with a clean error and never leak details
+    print("unhandled error:", type(exc).__name__, exc)
+    return JSONResponse(status_code=500, content={"error": "Internal error"})
 
 
 @app.post("/generate")
