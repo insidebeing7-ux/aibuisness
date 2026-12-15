@@ -10,7 +10,7 @@ from typing import List
 from num2words import num2words
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse, Response, PlainTextResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from groq import Groq
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
