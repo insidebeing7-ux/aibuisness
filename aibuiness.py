@@ -472,8 +472,7 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         messages=[{"role": "system", "content": system}] + history
                  + [{"role": "user", "content": req.message[:20000]}],
         temperature=0.2,
-# AFTER
-        max_completion_tokens=3000,
+        max_completion_tokens=8000,   # was 3000 — too small for multi-table imports
         reasoning_effort=effort,
     )
     try:
@@ -487,6 +486,9 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
     raw = (completion.choices[0].message.content or "").strip()
     out = parse_agent(raw)
     out["tokens"] = u.total_tokens if u else 0
+    if completion.choices[0].finish_reason == "length":
+        out["reply"] = (out["reply"] or "") + \
+            "\n(Note: the reply was cut off — too much data for one message. Try attaching it as a file with 📎 instead, or send it in smaller chunks.)"
     return out
 
 
