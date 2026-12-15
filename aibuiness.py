@@ -486,11 +486,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
     raw = (completion.choices[0].message.content or "").strip()
     out = parse_agent(raw)
     out["tokens"] = u.total_tokens if u else 0
-    if completion.choices[0].finish_reason == "length":
-        out["reply"] = (out["reply"] or "") + \
-            "\n(Note: the reply was cut off — too much data for one message. Try attaching it as a file with 📎 instead, or send it in smaller chunks.)"
+    out["truncated"] = completion.choices[0].finish_reason == "length"
     return out
-
 
 @app.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None)):
