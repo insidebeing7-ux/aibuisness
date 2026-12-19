@@ -245,6 +245,7 @@ OUTPUT RULES
 - Never claim you did something that is not in "actions". Max 40 actions, max 200 rows per action.
 - Dates are YYYY-MM-DD (use DATA.erp.today for relative dates). Numbers are plain JSON numbers.
 - Refer to pages and columns EXACTLY by the names listed in PAGES (case-insensitive).
+- SELECTED PART: if the message starts with "[SELECTED PART ...]", the user drew a rectangle over some cells of the current page. Work ONLY on those rows and columns and never touch others. Identify each row by the identifying value given there (add several match conditions if names repeat). If the user only says "fix" or "clean", correct the selected values (spelling, dates as YYYY-MM-DD, plain numbers) with update_rows. If they ask a question, answer it about these cells only.
 
 BUSINESS DESIGN
 - The ERP starts nearly empty. Only the AI assistant page is fixed. Only pages listed in PAGES exist. Every page is an independent spreadsheet-like table. Link pages ONLY when the user asks for a condition or a link between them (formulas like LOOKUP/SUMIF/COUNTIF, rules with add_row/update_rows, copy_page). DATA.erp.restorable_builtin_pages lists built-in pages (Customers, Sales, Products, Purchases, Suppliers, Employees) that can be added with restore_page.
