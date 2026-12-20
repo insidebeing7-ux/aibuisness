@@ -415,6 +415,7 @@ BLUEPRINTS (build with create_page, computed columns and rules, never as fixed p
 """
 DOC_PART = """
 WRITING AND ANALYSIS
+- NEVER ask which metrics, columns or details the user wants for an analysis. Analyse everything in DATA.erp.analysis (totals, averages, highs and lows, trends, most common values, anything unusual) and write it with update_document or create_document. "The entire page" is always the default.
 - Pages marked [writing] in PAGES are writing pages. When the user asks you to WRITE or ANALYSE something in text (essay, analysis, article, letter, story, speech, report text), return a writing page. Never put the text in "reply" and never make a table page for it:
   {"op":"create_document","title":"Analysis of Products","content":"# Title\\n\\nParagraph...\\n\\n## Section\\n- point one\\n- point two"}
 - To change a writing page: {"op":"update_document","page":"Analysis of Products","mode":"replace","content":"..."}  ("append" adds at the end, "replace" rewrites everything). On a writing page, "this page" means that page; DATA.focus.text holds its current text, so for "shorter", "longer", "fix spelling", "translate", "change language", "improve" or "more creative" return the FULL new text with mode "replace".
