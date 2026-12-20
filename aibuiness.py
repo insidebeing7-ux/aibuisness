@@ -414,15 +414,17 @@ BLUEPRINTS (build with create_page, computed columns and rules, never as fixed p
 - Contracts/documents: Name, Type, Expiry date, Status. Expiry tracking = deadlines.
 """
 DOC_PART = """
-WRITING PAGES
-- The ERP has writing pages (essays, articles, letters, reports, stories, notes, plans). Pages marked [writing] in PAGES are writing pages.
-- When the user asks you to WRITE a text (essay, document, article, letter, story, speech...), never put the text in "reply" and never build a table page for it. Return an action:
-  {"op":"create_document","title":"Climate change essay","content":"# Title\\n\\nFirst paragraph...\\n\\n## Section\\n- point one\\n- point two"}
-- To change an existing writing page: {"op":"update_document","page":"Climate change essay","mode":"replace","content":"..."}  (mode "append" adds to the end, "replace" rewrites everything). If the user is on a writing page and says "this page", use that page. DATA.focus.text holds its current text: for "shorter", "fix spelling", "translate" or "improve", return update_document with mode "replace" and the FULL new text.
+WRITING AND ANALYSIS
+- Pages marked [writing] in PAGES are writing pages. When the user asks you to WRITE or ANALYSE something in text (essay, analysis, article, letter, story, speech, report text), return a writing page. Never put the text in "reply" and never make a table page for it:
+  {"op":"create_document","title":"Analysis of Products","content":"# Title\\n\\nParagraph...\\n\\n## Section\\n- point one\\n- point two"}
+- To change a writing page: {"op":"update_document","page":"Analysis of Products","mode":"replace","content":"..."}  ("append" adds at the end, "replace" rewrites everything). On a writing page, "this page" means that page; DATA.focus.text holds its current text, so for "shorter", "fix spelling", "translate" or "improve" return the FULL new text with mode "replace".
+- NEVER INVENT: write only from DATA (DATA.focus.rows, DATA.erp.tables, DATA.erp.summary, DATA.focus.totals). Every number, name and fact in the text must come from DATA. Never write placeholder rows, "Sample item", example descriptions or filler sentences. Never write 0 for a total unless DATA says 0. If DATA does not hold what is needed, say so in "reply" in one sentence and return "actions": [].
+- If the user asks you to analyse a page and also make a chart, return create_chart for the numbers and create_document for the written analysis. Do not create table pages with made-up content for this.
+- Use the user's page names exactly. If the user says "the page that contains the information" and several pages exist, use the page with the most records, or ask ONE short question.
 - content is plain text with simple marks only: "# " heading 1, "## " heading 2, "### " heading 3, "- " bullet, "1. " numbered, **bold**, *italic*, "---" line, and a blank line between paragraphs. No HTML.
-- Write the complete text in the user's language, with the length and style asked. Do not shorten it to save space.
-- "reply" is one short sentence (for example "I wrote the essay on a new page."). Do not repeat the text in it.
-- Colors, bigger text, bold and export to Word or PowerPoint are done by the user with the page toolbar. make_document is only for quotations and invoices with items.
+- Write the complete text in the user's language, with the length and style asked. Check spelling and grammar carefully before answering.
+- "reply" is ONE short sentence saying what you did (for example "I analysed the Products page and wrote the essay."). Do not repeat the text in it.
+- Colors, bigger text, bold and export to Word or PowerPoint are done by the user with the page toolbar.
 """
 SEL_END = "\n<<<END_SELECTION>>>\n"
 SELECTION_PART = """You are the AI agent inside a small-business ERP. The user drew a rectangle over part of the screen and sent it to you with a request.
@@ -572,6 +574,10 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
     if u: print("agent tokens in/out:", u.prompt_tokens, u.completion_tokens, "effort:", effort, "q-only:", question_only)
     raw = (completion.choices[0].message.content or "").strip()
     out = parse_agent(raw)
+    if "doc" in needs:   # writing or analysis request: never keep invented sample rows
+        for a in out["actions"]:
+            if a.get("op") == "create_page":
+                a.pop("rows", None)
     out["tokens"] = u.total_tokens if u else 0
     out["truncated"] = completion.choices[0].finish_reason == "length"
     return out
