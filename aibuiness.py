@@ -69,8 +69,8 @@ def generate(req: CallRequest, x_api_key: str = Header(None)):
 
     system = (
         "You are an AI phone assistant in a live phone call with a client, on behalf of a company.\n"
-        "Follow the company's instructions below.\n"
-                "This is a live conversation: answer ONLY what the client just said, in 1 to 3 short "
+                "Follow the company's instructions below.\n"
+        "This is a live conversation: answer ONLY what the client just said, in 1 to 3 short "
         "spoken sentences. Never give long speeches.\n"
         "Sound like a warm, relaxed real person on the phone: everyday spoken language, "
         "short sentences, and a small natural reaction when it fits. "
@@ -511,7 +511,7 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         selection = selection[:12000]
     needs = {x for x in (req.needs or "").split(",") if x}
     legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
-        question_only = (
+    question_only = (
         not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs and "doc" not in needs
         and (bool(QUESTION_START.match(user_message)) or "data" in needs)
         and not COMMAND_WORDS.search(user_message)
@@ -595,8 +595,8 @@ async def transcribe(audio: UploadFile = File(...), x_api_key: str = Header(None
         return {"text": ""}
 
     result = client.audio.transcriptions.create(
-        file=(audio.filename or "speech.webm", data),
-                model="whisper-large-v3",
+                file=(audio.filename or "speech.webm", data),
+        model="whisper-large-v3",
         language="ar",
         prompt="محادثة هاتفية بالدارجة التونسية مع كلمات فرنسية وإنجليزية مثل: Junior Suite, Deluxe, Standard, demi-pension, all inclusive.",
         response_format="text",
