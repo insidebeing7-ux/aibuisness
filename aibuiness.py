@@ -499,8 +499,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         selection = selection[:12000]
     needs = {x for x in (req.needs or "").split(",") if x}
     legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
-        question_only = (
-        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs and "chart" not in needs
+    question_only = (
+        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs
         and (bool(QUESTION_START.match(user_message)) or "data" in needs)
         and not COMMAND_WORDS.search(user_message)
     )
@@ -521,7 +521,7 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         if legacy or "rules" in needs:
             manual += RULES_PART
         if req.admin_clients or legacy:
-                        manual += MANAGER_PART
+            manual += MANAGER_PART
         if "chart" in needs:              # about 100 tokens, only when a graph is asked for
             manual += CHART_PART
         if "tools" in needs:
