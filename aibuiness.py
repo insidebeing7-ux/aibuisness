@@ -413,7 +413,17 @@ BLUEPRINTS (build with create_page, computed columns and rules, never as fixed p
 - Stock tracking: one row per movement (Product, Date, Type In/Out, Qty) and a computed column with SUMIF for the stock left.
 - Contracts/documents: Name, Type, Expiry date, Status. Expiry tracking = deadlines.
 """
-
+DOC_PART = """
+WRITING PAGES
+- The ERP has writing pages (essays, articles, letters, reports, stories, notes, plans). Pages marked [writing] in PAGES are writing pages.
+- When the user asks you to WRITE a text (essay, document, article, letter, story, speech...), never put the text in "reply" and never build a table page for it. Return an action:
+  {"op":"create_document","title":"Climate change essay","content":"# Title\\n\\nFirst paragraph...\\n\\n## Section\\n- point one\\n- point two"}
+- To change an existing writing page: {"op":"update_document","page":"Climate change essay","mode":"replace","content":"..."}  (mode "append" adds to the end, "replace" rewrites everything). If the user is on a writing page and says "this page", use that page. DATA.focus.text holds its current text: for "shorter", "fix spelling", "translate" or "improve", return update_document with mode "replace" and the FULL new text.
+- content is plain text with simple marks only: "# " heading 1, "## " heading 2, "### " heading 3, "- " bullet, "1. " numbered, **bold**, *italic*, "---" line, and a blank line between paragraphs. No HTML.
+- Write the complete text in the user's language, with the length and style asked. Do not shorten it to save space.
+- "reply" is one short sentence (for example "I wrote the essay on a new page."). Do not repeat the text in it.
+- Colors, bigger text, bold and export to Word or PowerPoint are done by the user with the page toolbar. make_document is only for quotations and invoices with items.
+"""
 SEL_END = "\n<<<END_SELECTION>>>\n"
 SELECTION_PART = """You are the AI agent inside a small-business ERP. The user drew a rectangle over part of the screen and sent it to you with a request.
 Return ONE JSON object and nothing else: {"reply": "<short plain text, same language as the user>", "actions": [ ... ]}
@@ -499,8 +509,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         selection = selection[:12000]
     needs = {x for x in (req.needs or "").split(",") if x}
     legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
-    question_only = (
-        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs
+        question_only = (
+        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs and "doc" not in needs
         and (bool(QUESTION_START.match(user_message)) or "data" in needs)
         and not COMMAND_WORDS.search(user_message)
     )
@@ -526,7 +536,9 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
             manual += CHART_PART
         if "tools" in needs:
             manual += TOOLS_PART
-    effort = "medium" if (legacy or question_only or "rules" in needs or req.admin_clients) else "low"
+    if "doc" in needs:
+        manual += DOC_PART
+    effort = "medium" if (legacy or question_only or "doc" in needs or "rules" in needs or req.admin_clients) else "low"
     system = (
         manual
         + f"\nCOMPANY: {req.company}\n"
