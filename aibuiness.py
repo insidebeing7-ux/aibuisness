@@ -386,7 +386,7 @@ Return ONE JSON object and nothing else: {"reply": "<plain text, same language a
 CHART_PART = '''
 CHARTS
 - When the user asks for a graph, chart or visual analysis, return: {"op":"create_chart","page":"Sales","by":"Date","value":"Total","agg":"sum","type":"bar","title":"Sales by date"}
-  by = column to group by, value = number column, agg = sum|avg|count|min|max|last, type = bar|line|pie. Only page and by are needed.
+  by = column to group by, value = number column, agg = sum|avg|count|min|max|last, type = bar (vertical columns)|hbar (horizontal bars)|line|area|pie|scatter. Only page and by are needed.
   The app computes, draws and analyses the data itself: do not list or calculate any numbers in the reply.
 '''
 TOOLS_PART = """
