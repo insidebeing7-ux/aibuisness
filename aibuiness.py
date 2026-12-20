@@ -389,7 +389,30 @@ CHARTS
   by = column to group by, value = number column, agg = sum|avg|count|min|max|last, type = bar|line|pie. Only page and by are needed.
   The app computes, draws and analyses the data itself: do not list or calculate any numbers in the reply.
 '''
-
+TOOLS_PART = """
+READY-MADE TOOLS (they run in the browser and cost no extra tokens: use them instead of building things by hand). Use exact page and column names from PAGES.
+- clean_data: {"op":"clean_data","page":"Customers","by":["Email"],"duplicates":true,"title_case":false}  fixes spaces, dates, numbers, emails and removes duplicate rows ("by" = columns that define a duplicate, optional).
+- find_missing: {"op":"find_missing","page":"Customers","columns":["Phone"]}
+- categorize: {"op":"categorize","page":"Expenses","column":"Category","rules":[{"column":"Description","contains":"fuel","set":"Transport"}],"overwrite":false}  also for customer segments.
+- report: {"op":"report","page":"Sales","period":"day|week|month","by":"Customer","value":"Total","date":"Date","from":"YYYY-MM-DD","to":"YYYY-MM-DD"}  totals, grouping, growth. Use it for daily/weekly/monthly reports, employee activity summaries, sales analysis and customer reports.
+- forecast: {"op":"forecast","page":"Sales","date":"Date","value":"Total","periods":3}
+- find_slots: {"op":"find_slots","page":"Meetings","date":"YYYY-MM-DD","minutes":60,"from":"09:00","to":"17:00","who_column":"Person","who":"Ali"}  free meeting times (page needs a date column and time columns).
+- assign_tasks: {"op":"assign_tasks","page":"Tasks","column":"Assigned to","people_page":"Employees","people_column":"Name","status_column":"Status"}  gives unassigned tasks to the least busy person.
+- workload: {"op":"workload","page":"Tasks","column":"Assigned to","status_column":"Status"}
+- deadlines: {"op":"deadlines","page":"Tasks","date":"Due date","days":7,"status_column":"Status"}  overdue and upcoming. Same for contract or document expiry ("expiries").
+- history: {"op":"history","name":"Ali"}  every record mentioning a customer, on all pages.
+- make_document: {"op":"make_document","kind":"quotation|invoice|letter|report","title":"Quotation Q-001","to":"Ali","text":"optional paragraph","items":[{"description":"Mouse","qty":2,"price":18}]}  downloads a Word file.
+Translation: just translate in your reply. Do not create pages for it.
+BLUEPRINTS (build with create_page, computed columns and rules, never as fixed pages; reuse a page if one already fits):
+- Meetings/appointments: one page with Date, Start (time), End (time), Person, Status. Free times = find_slots.
+- Tasks: Task, Assigned to, Due date, Status (Todo/Doing/Done). Late tasks = deadlines. Use a highlight rule for overdue.
+- Attendance: Employee, Date, Check-in (time), Check-out (time), Status (Present/Absent/Late). Daily report = report with period day.
+- Customers / leads: one page with a Stage select (Lead/Contacted/Customer/Lost), Source, Phone, Email. Segments = categorize or a computed column.
+- Orders / quotations: one page with Customer, Date, Total, Status. Quotation document = make_document.
+- Payment reminders and appointment reminders: create_rule with trigger "schedule" (notify/email/sms). Say clearly that reminders only appear while the app is open in the browser.
+- Stock tracking: one row per movement (Product, Date, Type In/Out, Qty) and a computed column with SUMIF for the stock left.
+- Contracts/documents: Name, Type, Expiry date, Status. Expiry tracking = deadlines.
+"""
 
 SEL_END = "\n<<<END_SELECTION>>>\n"
 SELECTION_PART = """You are the AI agent inside a small-business ERP. The user drew a rectangle over part of the screen and sent it to you with a request.
@@ -476,8 +499,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
         selection = selection[:12000]
     needs = {x for x in (req.needs or "").split(",") if x}
     legacy = req.needs == "" and req.pages.startswith("[")      # an old client: send everything
-    question_only = (
-        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs
+        question_only = (
+        not selection and not legacy and not req.admin_clients and "rules" not in needs and "chart" not in needs and "tools" not in needs and "chart" not in needs
         and (bool(QUESTION_START.match(user_message)) or "data" in needs)
         and not COMMAND_WORDS.search(user_message)
     )
@@ -489,6 +512,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
             manual += MANAGER_PART
         if "chart" in needs:
             manual += CHART_PART
+        if "tools" in needs:
+            manual += TOOLS_PART
     elif question_only:
         manual = QUESTION_PART            # about 150 tokens instead of thousands
     else:
@@ -499,6 +524,8 @@ def erp_agent(req: AgentRequest, x_api_key: str = Header(None)):
                         manual += MANAGER_PART
         if "chart" in needs:              # about 100 tokens, only when a graph is asked for
             manual += CHART_PART
+        if "tools" in needs:
+            manual += TOOLS_PART
     effort = "medium" if (legacy or question_only or "rules" in needs or req.admin_clients) else "low"
     system = (
         manual
